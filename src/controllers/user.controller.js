@@ -281,6 +281,10 @@ return res
   new ApiREsponse (200,user ,"cover image updated sucessfully ")
 ) 
 
+const getUserChanelProfile = asyncHandler(async(req,res)=> {
+  const {username} = req.params
+})
+
 export { 
   registerUser, 
   loginUser,
