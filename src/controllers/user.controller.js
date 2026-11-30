@@ -274,15 +274,82 @@ const updateUserCoverImage = asyncHandler(async(req,res)=> {
 
     },{new :true}
   ).select(-password)
-})
+
 return res
 .status(200)
 .json(
   new ApiREsponse (200,user ,"cover image updated sucessfully ")
-) 
+)
+})
+ 
 
 const getUserChanelProfile = asyncHandler(async(req,res)=> {
-  const {username} = req.params
+  const {username} = req.params 
+  if (!username?.trim) {
+    throw new ApiError (400,"user does not exist // or profile pecture dont exist app apna dekh lo bhai ")
+    
+  }
+  // User.find({username})
+  const channel = await User.aggregate([{
+    $match : {
+      username:username?.toLowerCase()
+    }
+  },{
+      $lookup : {
+      from : "Subscription",
+      foreignField: "channel",
+      localField: "_id",
+      as: "subscribers"
+    }
+  },  {
+         $lookup : {
+        from : "Subscription",
+        foreignField: "subscribers",
+        localField: "_id",
+        as: "subscribedTo"
+      },
+    },
+      
+    {
+        $addFields : 
+        { 
+          subscriptionCount : {
+            $size : "$subscriber "
+          },
+          channelsSubscribedToCount : {
+            $size : "$subscribedTo"
+          },
+          isSubscribed : {
+            $cond : {
+              if:{$in: [req.user?._id, "$subscribers.subscriber"]},
+              then: true ,
+              else: false
+            }
+          }
+        }
+    },{
+      $project : {
+        fullName:1,
+        username:1,
+        subscriptionCount:1,
+        channelsSubscribedToCount:1,
+        isSubscribed:1,
+        avatar:1,
+        coverImage:1,
+        email:1 
+         
+      }
+    }
+  ])
+  if (!channel?.length) {
+    throw new ApiError(404 , "Channel Does'nt exist my friend " ) // bas kar de mere ko apne ghar jana hai 😒
+    
+  }
+  return res 
+  .status(200 )
+  .json(
+    new ApiREsponse(200,channel[0],"User Channel feched sucessfully ")
+   )
 })
 
 export { 
@@ -294,4 +361,5 @@ export {
   getCurrentuser,
   changeUserAccountInfo,
   updatedAvatarCoverImage,
-  updateUserCoverImage};
+  updateUserCoverImage,
+  getUserChanelProfile};
